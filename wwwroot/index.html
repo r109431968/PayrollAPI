@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Payroll Run — HR Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink:       #1a1a1a;
+    --paper:     #f4f1eb;
+    --rule:      #d4cfc6;
+    --accent:    #c0392b;
+    --muted:     #7a7469;
+    --green:     #1e7e4a;
+    --mono:      'IBM Plex Mono', monospace;
+    --sans:      'IBM Plex Sans', sans-serif;
+    --radius:    3px;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* Top bar */
+  header {
+    border-bottom: 2px solid var(--ink);
+    padding: 14px 32px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+  }
+  header .logo {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  header .breadcrumb {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 32px;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+  h1 strong { font-weight: 600; }
+
+  .subtitle {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 36px;
+  }
+
+  /* Run form card */
+  .run-card {
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--ink);
+    padding: 28px;
+    margin-bottom: 40px;
+    display: flex;
+    align-items: flex-end;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .field label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .field select,
+  .field input {
+    font-family: var(--mono);
+    font-size: 15px;
+    padding: 9px 12px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--ink);
+    outline: none;
+    min-width: 120px;
+  }
+  .field select:focus,
+  .field input:focus {
+    border-color: var(--ink);
+  }
+
+  button {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 10px 24px;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--paper);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  button:hover { background: #333; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* Status bar */
+  #status {
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 10px 16px;
+    border-radius: var(--radius);
+    display: none;
+    margin-bottom: 28px;
+  }
+  #status.info  { background: #e8f4fd; color: #1a5276; border-left: 3px solid #2e86c1; }
+  #status.ok    { background: #eafaf1; color: #1e4d2b; border-left: 3px solid var(--green); }
+  #status.err   { background: #fdedec; color: #7b241c; border-left: 3px solid var(--accent); }
+  #status.warn  { background: #fef9e7; color: #6e4a00; border-left: 3px solid #d4ac0d; }
+
+  /* Results section */
+  #results { display: none; }
+
+  .results-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 12px;
+  }
+  .results-header h2 {
+    font-size: 16px;
+    font-weight: 600;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .results-header .run-meta {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Table */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  thead tr {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  thead th {
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    padding: 11px 14px;
+    text-align: left;
+    white-space: nowrap;
+  }
+  thead th.num { text-align: right; }
+
+  tbody tr { border-bottom: 1px solid var(--rule); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f9f6f0; }
+
+  tbody td { padding: 10px 14px; }
+  tbody td.num {
+    font-family: var(--mono);
+    font-size: 13px;
+    text-align: right;
+  }
+  tbody td.net {
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 13px;
+    text-align: right;
+    color: var(--green);
+  }
+  tbody td.emp-code {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  tbody td.zero-days {
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  /* Footer totals row */
+  tfoot tr { background: #f4f1eb; }
+  tfoot td {
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 13px;
+  }
+  tfoot td.num { text-align: right; }
+  tfoot td.net { text-align: right; color: var(--green); }
+
+  /* Slip modal overlay */
+  #slip-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  #slip-overlay.open { display: flex; }
+
+  #slip-box {
+    background: #fff;
+    border: 2px solid var(--ink);
+    width: 420px;
+    max-width: 95vw;
+    padding: 32px;
+    position: relative;
+  }
+  #slip-box .slip-close {
+    position: absolute;
+    top: 12px; right: 14px;
+    font-family: var(--mono);
+    font-size: 18px;
+    cursor: pointer;
+    color: var(--muted);
+    background: none;
+    border: none;
+    padding: 0;
+  }
+  #slip-box h3 {
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  #slip-box .slip-name {
+    font-size: 22px;
+    font-weight: 300;
+    letter-spacing: -0.01em;
+    margin-bottom: 24px;
+  }
+  #slip-box .slip-name strong { font-weight: 600; }
+
+  .slip-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--rule);
+    font-size: 14px;
+  }
+  .slip-row:last-of-type { border-bottom: none; }
+  .slip-row .label { color: var(--muted); }
+  .slip-row .val { font-family: var(--mono); }
+  .slip-row.total { margin-top: 8px; font-weight: 600; }
+  .slip-row.total .val { color: var(--green); font-size: 16px; }
+
+  @media print {
+    header, .run-card, #status, .results-header button,
+    #slip-overlay { display: none !important; }
+    #results { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="logo">HR Portal</span>
+  <span class="breadcrumb">/ Payroll / Run Module</span>
+</header>
+
+<main>
+  <h1>Monthly <strong>Payroll Run</strong></h1>
+  <p class="subtitle">Select a month and year, then trigger the calculation. Once finalized, a run cannot be modified.</p>
+
+  <div class="run-card">
+    <div class="field">
+      <label>Month</label>
+      <select id="sel-month">
+        <option value="1">January</option><option value="2">February</option>
+        <option value="3">March</option><option value="4">April</option>
+        <option value="5">May</option><option value="6" selected>June</option>
+        <option value="7">July</option><option value="8">August</option>
+        <option value="9">September</option><option value="10">October</option>
+        <option value="11">November</option><option value="12">December</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Year</label>
+      <input id="inp-year" type="number" value="2025" min="2000" max="2100" />
+    </div>
+
+    <button id="btn-run" onclick="runPayroll()">Run Payroll</button>
+    <button id="btn-view" onclick="viewRun()" style="background:#fff;color:var(--ink)">View Existing Run</button>
+  </div>
+
+  <div id="status"></div>
+
+  <div id="results">
+    <div class="results-header">
+      <h2 id="results-title">Results</h2>
+      <span class="run-meta" id="run-meta"></span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Employee</th>
+            <th>Department</th>
+            <th class="num">Basic</th>
+            <th class="num">Days</th>
+            <th class="num">Present</th>
+            <th class="num">Gross</th>
+            <th class="num">PF</th>
+            <th class="num">Prof. Tax</th>
+            <th class="num">Net Pay</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbl-body"></tbody>
+        <tfoot id="tbl-foot"></tfoot>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- Payslip modal -->
+<div id="slip-overlay" onclick="closeSlip(event)">
+  <div id="slip-box">
+    <button class="slip-close" onclick="closeSlip(null)">✕</button>
+    <div id="slip-content"></div>
+  </div>
+</div>
+
+<script>
+    const API = '/api';
+
+  let currentRunId = null;
+
+  function showStatus(msg, type) {
+    const el = document.getElementById('status');
+    el.textContent = msg;
+    el.className = type;
+    el.style.display = 'block';
+  }
+  function hideStatus() {
+    document.getElementById('status').style.display = 'none';
+  }
+
+  function fmt(n) {
+    return '₹' + parseFloat(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function monthName(m) {
+    return ['', 'January','February','March','April','May','June',
+            'July','August','September','October','November','December'][m];
+  }
+
+  async function runPayroll() {
+    const month = parseInt(document.getElementById('sel-month').value);
+    const year  = parseInt(document.getElementById('inp-year').value);
+
+    showStatus('Running payroll… please wait.', 'info');
+    document.getElementById('btn-run').disabled = true;
+
+    try {
+      const res = await fetch(`${API}/payroll/run`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ month, year })
+      });
+
+      const data = await res.json();
+
+      if (res.status === 409) {
+        showStatus('⚠ ' + data.error, 'warn');
+        // Still try to show the existing run
+        await viewRun();
+        return;
+      }
+      if (!res.ok) {
+          showStatus('Error: ' + (data.error || 'Something went wrong.'), 'err');
+
+          document.getElementById('results').style.display = 'none';
+          document.getElementById('tbl-body').innerHTML = '';
+          document.getElementById('tbl-foot').innerHTML = '';
+        return;
+      }
+
+      showStatus(`✓ Payroll finalized for ${monthName(month)} ${year}.`, 'ok');
+      renderRun(data);
+
+    } catch (e) {
+        showStatus('Could not reach the API. Is the server running?', 'err');
+
+        document.getElementById('results').style.display = 'none';
+        document.getElementById('tbl-body').innerHTML = '';
+        document.getElementById('tbl-foot').innerHTML = '';
+    } finally {
+      document.getElementById('btn-run').disabled = false;
+    }
+  }
+
+  async function viewRun() {
+    const month = parseInt(document.getElementById('sel-month').value);
+    const year  = parseInt(document.getElementById('inp-year').value);
+
+    showStatus('Fetching run…', 'info');
+
+    try {
+      const res  = await fetch(`${API}/payroll/${month}/${year}`);
+      const data = await res.json();
+
+      if (res.status === 404) {
+          showStatus(`No payroll run found for ${monthName(month)} ${year}.`, 'warn');
+
+          document.getElementById('results').style.display = 'none';
+          document.getElementById('tbl-body').innerHTML = '';
+          document.getElementById('tbl-foot').innerHTML = '';
+          document.getElementById('results').style.display = 'none';
+        return;
+      }
+      if (!res.ok) {
+        showStatus('Error: ' + (data.error || 'Could not load run.'), 'err');
+        return;
+      }
+
+      hideStatus();
+      renderRun(data);
+
+    } catch (e) {
+      showStatus('Could not reach the API. Is the server running?', 'err');
+    }
+  }
+
+  function renderRun(run) {
+    currentRunId = run.runId;
+
+    document.getElementById('results-title').textContent =
+      `${monthName(run.month)} ${run.year} — Payroll Run #${run.runId}`;
+
+    document.getElementById('run-meta').textContent =
+      `Processed: ${new Date(run.runAt).toLocaleString('en-IN')}`;
+
+    const tbody = document.getElementById('tbl-body');
+    tbody.innerHTML = '';
+
+    let totalGross = 0, totalPF = 0, totalPT = 0, totalNet = 0;
+
+    run.details.forEach(d => {
+      totalGross += d.grossPay;
+      totalPF    += d.pfDeduction;
+      totalPT    += d.professionalTax;
+      totalNet   += d.netPay;
+
+      const zeroDays = d.daysPresent === 0;
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="emp-code">${d.employeeCode}</td>
+        <td>${d.employeeName}</td>
+        <td style="color:var(--muted);font-size:13px">${d.department}</td>
+        <td class="num">${fmt(d.basicSalary)}</td>
+        <td class="num">${d.workingDays}</td>
+        <td class="num ${zeroDays ? 'zero-days' : ''}">${d.daysPresent}${zeroDays ? ' ⚠' : ''}</td>
+        <td class="num">${fmt(d.grossPay)}</td>
+        <td class="num" style="color:var(--accent)">${fmt(d.pfDeduction)}</td>
+        <td class="num" style="color:var(--accent)">${fmt(d.professionalTax)}</td>
+        <td class="net">${fmt(d.netPay)}</td>
+        <td><button style="padding:5px 10px;font-size:11px;background:#fff;color:var(--ink);border:1px solid var(--rule)"
+          onclick="openSlip(${d.employeeId})">Slip</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    // Totals row
+    document.getElementById('tbl-foot').innerHTML = `
+      <tr>
+        <td colspan="6" style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-family:var(--mono)">Totals</td>
+        <td class="num">${fmt(totalGross)}</td>
+        <td class="num" style="color:var(--accent)">${fmt(totalPF)}</td>
+        <td class="num" style="color:var(--accent)">${fmt(totalPT)}</td>
+        <td class="net">${fmt(totalNet)}</td>
+        <td></td>
+      </tr>`;
+
+    document.getElementById('results').style.display = 'block';
+  }
+
+  async function openSlip(employeeId) {
+    if (!currentRunId) return;
+
+    try {
+      const res  = await fetch(`${API}/payroll/${currentRunId}/slip/${employeeId}`);
+      const slip = await res.json();
+
+      if (!res.ok) { alert('Slip not found.'); return; }
+
+      document.getElementById('slip-content').innerHTML = `
+        <h3>Payslip</h3>
+        <div class="slip-name">${slip.employeeName}<br/>
+          <strong style="font-size:13px;font-family:var(--mono);color:var(--muted)">${slip.employeeCode} · ${slip.department}</strong>
+        </div>
+        <div class="slip-row"><span class="label">Basic Salary</span><span class="val">${fmt(slip.basicSalary)}</span></div>
+        <div class="slip-row"><span class="label">Working Days</span><span class="val">${slip.workingDays}</span></div>
+        <div class="slip-row"><span class="label">Days Present</span><span class="val">${slip.daysPresent}</span></div>
+        <div class="slip-row"><span class="label">Gross Pay</span><span class="val">${fmt(slip.grossPay)}</span></div>
+        <div class="slip-row"><span class="label">PF Deduction (12%)</span><span class="val" style="color:var(--accent)">− ${fmt(slip.pfDeduction)}</span></div>
+        <div class="slip-row"><span class="label">Professional Tax</span><span class="val" style="color:var(--accent)">− ${fmt(slip.professionalTax)}</span></div>
+        <div class="slip-row total"><span class="label">Net Pay</span><span class="val">${fmt(slip.netPay)}</span></div>
+      `;
+      document.getElementById('slip-overlay').classList.add('open');
+
+    } catch (e) {
+      alert('Could not load slip.');
+    }
+  }
+
+  function closeSlip(event) {
+    if (event && event.target !== document.getElementById('slip-overlay')) return;
+    if (event === null) {
+      document.getElementById('slip-overlay').classList.remove('open');
+    } else {
+      document.getElementById('slip-overlay').classList.remove('open');
+    }
+  }
+</script>
+
+</body>
+</html>
